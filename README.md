@@ -110,7 +110,7 @@ Varsayılan ⌃↑ iki klavyede de çalışıyor: Lofree F3'te ⌃↑ gönderiyo
 
 ### Ses slider'ı ve ince ses ayarı
 
-Lofree'nin sağ kenarındaki dokunmatik ses slider'ı, F11/F12 ile aynı Consumer "Volume Up/Down" kodunu gönderiyor. Ama küçük bir kaydırmada art arda 3–4 basış gönderiyor (~0,3–0,6 sn). macOS her basışta sesi 1/16 değiştirdiği için en küçük kaydırma sesi %20–25 oynatıyordu. Slider'ın hassasiyeti firmware'de; VIA ile değiştirilemiyor.
+Lofree'nin sağ kenarındaki dokunmatik ses slider'ı, ses tuşlarıyla aynı Consumer "Volume Up/Down" kodunu gönderiyor. Ama küçük bir kaydırmada art arda 3–4 basış gönderiyor (~0,3–0,6 sn). macOS her basışta sesi 1/16 değiştirdiği için en küçük kaydırma sesi %20–25 oynatıyordu. Slider'ın hassasiyeti firmware'de; VIA ile değiştirilemiyor.
 
 `lofree-agent` bütün ses artırma/azaltma olaylarına (her klavye ve slider) ⌥⇧ ekliyor. macOS bu durumda sesi çeyrek adımla (1/64) değiştiriyor ve ses göstergesinde de öyle görünüyor. Sessiz tuşuna dokunulmuyor. Slider'ı tamamen kapatmak için: fn + Space, 3 saniye.
 
@@ -124,10 +124,13 @@ VIA ile yapılan değişiklikler (fabrika haritasına göre, `via/flow2_lofree_c
 
 | Tuş | Fabrika | Şimdi |
 |---|---|---|
-| pts (Del'in solu) | `CUSTOM(13)` | `CUSTOM(14)`: fabrikadaki fn + pts işlevi |
-| fn + pts | `CUSTOM(14)` | `CUSTOM(13)`: fabrikadaki pts işlevi |
+| F11 | Ses − | Sessiz |
+| F12 | Ses + | Ses − |
+| pts (Del'in solu) | `CUSTOM(13)`: ekran görüntüsü | Ses + |
 | fn + Home | ▽ (Home) | `CUSTOM(0)`: TRIGGER, F satırı modu |
 | fn + Tab | `CUSTOM(0)`: TRIGGER | ▽ (Tab) |
+
+Ekran görüntüsü fabrikadaki gibi fn + pts'te (`CUSTOM(14)`).
 
 Kayıtlı tuş haritası "medya önce": düz basışta F satırı medya, fn ile F1–F12. TRIGGER bu satırı firmware içinde ters çeviriyor; kayıtlı harita değişmiyor. Klavyeyi kapatıp açmak durumu sıfırlamıyor.
 
