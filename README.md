@@ -19,6 +19,8 @@ Lofree Flow 2 for Mac (84 tuş) klavyesini, kapağı kapalı MacBook + Apple Stu
 | `install.sh` | Ajanı derler (kaynak değiştiyse), şablonları doldurur, iki LaunchAgent'ı kurup yükler. |
 | `uninstall.sh` | İki LaunchAgent'ı da kaldırır, Lofree'deki eşlemeyi temizler. |
 | `tools/keycap.swift` | Teşhis aracı: tuşların gönderdiği HID kodlarını gösterir. |
+| `tools/via-dump.swift` | Teşhis aracı: Lofree'nin bütün katmanlarındaki tuş atamalarını VIA üzerinden sadece okuyarak listeler. |
+| `via/Flow2_84_OE927_Mac-Keymap_VIA.json` | Lofree'nin sitesinden indirilen VIA tanım dosyası (usevia.app'e yüklemek için). |
 | `build/` | Derlenmiş ajan (`install.sh` oluşturur). |
 
 ## Kurulum, kaldırma, durum
@@ -101,6 +103,42 @@ Kısayolu değiştirirken Klavye Kısayolları'ndaki "Restore Defaults" butonunu
 ### Mission Control
 
 Varsayılan ⌃↑ iki klavyede de çalışıyor: Lofree F3'te ⌃↑ gönderiyor, Apple klavyelerinin F3'ü kendi Mission Control kodunu kullanıyor.
+
+### Lofree F satırı modu: fn + Tab
+
+**F tuşları birden fn ile çalışmaya başlarsa (parlaklık, ses vb. için fn gerekirse) fn + Tab'a bir kez bas.** Bu kısayol kılavuzda yok; klavyenin tuş haritasından bulundu. VIA dosyasında adı "TRIGGER".
+
+Kayıtlı tuş haritası "medya önce": düz basışta F satırı medya, fn ile F1–F12. fn + Tab bu satırı firmware içinde ters çeviriyor; kayıtlı harita değişmiyor. Klavyeyi kapatıp açmak durumu sıfırlamıyor.
+
+Okuma tarihi 8 Aralık 2026 (`swift tools/via-dump.swift`, VIA protocol 12, 6 katman):
+
+| Kısayol | İşlev |
+|---|---|
+| F1 / F2 | Parlaklık − / + (fn ile F1 / F2) |
+| F3 | Multi-Screen: ⌃↑ gönderir (Mission Control) |
+| F4 | Search |
+| F5 / F6 | Klavye ışığı − / + (klavyenin içinde işlenir, Mac'e kod gitmez) |
+| F7–F12 | Önceki, Oynat, Sonraki, Sessiz, Ses −, Ses + |
+| pts / fn + pts | Ekran görüntüsü |
+| fn + del | Kilit |
+| fn + Tab | F satırı modunu değiştirir (TRIGGER) |
+| fn + 1 / 2 / 3 | Bluetooth cihaz seçimi |
+| fn + 4 | 2.4G modu |
+| fn + Space | Dokunmatik şeridi aç/kapat (3 sn) |
+| fn + ← / → | Ortam ışığı |
+| fn + B | NKRO aç/kapat |
+| fn + Sol Shift + 2 | Lofree'ye özel, işlevi bilinmiyor |
+| ⚠️ fn + Sol Shift + Esc | Bootloader modu: klavye çıkarılıp takılana kadar yazmaz |
+| ⚠️ fn + Sol Shift + Backspace | Fabrika sıfırlaması (fn + Backspace + Sol Shift de aynı) |
+
+### VIA
+
+VIA bir web uygulaması; Chrome'da çalışır (Safari'de çalışmaz) ve klavye kablolu bağlı olmalı:
+
+1. https://usevia.app adresini aç.
+2. Settings sekmesinde "Show Design tab"ı aç.
+3. Design sekmesinde "Load Draft Definition" ile `via/Flow2_84_OE927_Mac-Keymap_VIA.json` dosyasını yükle.
+4. Configure sekmesine geç ve Chrome sorunca klavyeye izin ver.
 
 ### Diğer notlar
 
