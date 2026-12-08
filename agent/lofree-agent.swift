@@ -1,4 +1,4 @@
-// cmd-section-agent
+// lofree-agent
 //
 // Rewrites ⌘ + keycode 10 (kVK_ISO_Section: "§" in the ABC layout, the key left of "1" on
 // Turkish Q Apple keyboards) into ⌘ + keycode 50 (kVK_ANSI_Grave, "`"). macOS's default
@@ -37,7 +37,7 @@ let formatter: DateFormatter = {
 }()
 
 func log(_ message: String) {
-    print("\(formatter.string(from: Date())) cmd-section-agent: \(message)")
+    print("\(formatter.string(from: Date())) lofree-agent: \(message)")
 }
 
 // A private source keeps the posted events' modifiers exactly as copied from the original.

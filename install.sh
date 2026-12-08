@@ -1,7 +1,7 @@
 #!/bin/bash
 # Installs (or reinstalls) the keymapper LaunchAgents for the current user:
-#   com.elcano.keymapper              Lofree brightness mapping (bin/apply-mapping.sh, every 10 s)
-#   com.elcano.keymapper.cmd-section  ⌘§ → ⌘` rewrite (agent/cmd-section-agent.swift, always running)
+#   app.elcano.keymapper              Lofree brightness mapping (bin/apply-mapping.sh, every 10 s)
+#   app.elcano.keymapper.lofree-agent  ⌘§ → ⌘` rewrite (agent/lofree-agent.swift, always running)
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -9,8 +9,8 @@ AGENTS="$HOME/Library/LaunchAgents"
 LOG="$HOME/Library/Logs/keymapper.log"
 DOMAIN="gui/$(id -u)"
 SCRIPT="$DIR/bin/apply-mapping.sh"
-AGENT_SRC="$DIR/agent/cmd-section-agent.swift"
-AGENT_BIN="$DIR/build/cmd-section-agent"
+AGENT_SRC="$DIR/agent/lofree-agent.swift"
+AGENT_BIN="$DIR/build/lofree-agent"
 
 mkdir -p "$AGENTS" "$HOME/Library/Logs" "$DIR/build"
 chmod +x "$SCRIPT"
@@ -41,10 +41,10 @@ install_agent() {
     echo "Installed: $plist"
 }
 
-install_agent com.elcano.keymapper
-install_agent com.elcano.keymapper.cmd-section
+install_agent app.elcano.keymapper
+install_agent app.elcano.keymapper.lofree-agent
 
 echo "Log: $LOG"
 echo
-echo "cmd-section-agent needs Accessibility permission:"
-echo "  System Settings → Privacy & Security → Accessibility → cmd-section-agent"
+echo "lofree-agent needs Accessibility permission:"
+echo "  System Settings → Privacy & Security → Accessibility → lofree-agent"

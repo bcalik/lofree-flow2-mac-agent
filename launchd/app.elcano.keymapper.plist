@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Template: install.sh fills in __AGENT__ and __LOG__ and copies it to ~/Library/LaunchAgents. -->
+<!-- Template: install.sh fills in __SCRIPT__ and __LOG__ and copies it to ~/Library/LaunchAgents. -->
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.elcano.keymapper.cmd-section</string>
+    <string>app.elcano.keymapper</string>
     <key>ProgramArguments</key>
     <array>
-        <string>__AGENT__</string>
+        <string>/bin/bash</string>
+        <string>__SCRIPT__</string>
     </array>
     <key>RunAtLoad</key>
     <true/>
-    <key>KeepAlive</key>
-    <true/>
-    <!-- Handles key events, so it must not be throttled like a background job. -->
+    <key>StartInterval</key>
+    <integer>10</integer>
     <key>ProcessType</key>
-    <string>Interactive</string>
+    <string>Background</string>
     <key>StandardOutPath</key>
     <string>__LOG__</string>
     <key>StandardErrorPath</key>

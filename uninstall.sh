@@ -1,10 +1,10 @@
 #!/bin/bash
 # Removes both keymapper LaunchAgents and clears the mapping from the Lofree.
-# The Accessibility entry for cmd-section-agent stays in System Settings until removed there.
+# The Accessibility entry for lofree-agent stays in System Settings until removed there.
 set -uo pipefail
 
 DOMAIN="gui/$(id -u)"
-for label in com.elcano.keymapper com.elcano.keymapper.cmd-section; do
+for label in app.elcano.keymapper app.elcano.keymapper.lofree-agent; do
     launchctl bootout "$DOMAIN/$label" 2>/dev/null
     rm -f "$HOME/Library/LaunchAgents/$label.plist"
     echo "Removed $label"

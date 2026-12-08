@@ -1,4 +1,4 @@
-# keymapper
+# Lofree Flow 2 for Mac Agent
 
 Lofree Flow 2 for Mac (84 tuş) klavyesini, kapağı kapalı MacBook + Apple Studio Display XDR kurulumunda bir Apple klavyesi gibi çalıştırmak için notlar ve ayarlar.
 
@@ -12,10 +12,10 @@ Lofree Flow 2 for Mac (84 tuş) klavyesini, kapağı kapalı MacBook + Apple Stu
 | Dosya | Görevi |
 |---|---|
 | `bin/apply-mapping.sh` | Lofree bağlıysa ve eşleme yoksa parlaklık eşlemesini uygular. Birden fazla kez çalışması sorun değil. |
-| `agent/cmd-section-agent.swift` | ⌘ + keycode 10'u (`§`) ⌘ + keycode 50'ye (`` ` ``) çeviren arka plan ajanı. |
+| `agent/lofree-agent.swift` | ⌘ + keycode 10'u (`§`) ⌘ + keycode 50'ye (`` ` ``) çeviren arka plan ajanı. |
 | `bin/set-window-shortcut.sh` | "Move focus to next window" kısayolunu klavye düzeninden bağımsız ⌘ + keycode 50 yapar. Sistem Ayarları'ndan bu kısayolu değiştirirsen yeniden çalıştır. |
-| `launchd/com.elcano.keymapper.plist` | Parlaklık LaunchAgent şablonu: oturum açılışında ve 10 saniyede bir çalışır. |
-| `launchd/com.elcano.keymapper.cmd-section.plist` | Pencere değiştirme ajanının LaunchAgent şablonu: sürekli çalışır. |
+| `launchd/app.elcano.keymapper.plist` | Parlaklık LaunchAgent şablonu: oturum açılışında ve 10 saniyede bir çalışır. |
+| `launchd/app.elcano.keymapper.lofree-agent.plist` | Pencere değiştirme ajanının LaunchAgent şablonu: sürekli çalışır. |
 | `install.sh` | Ajanı derler (kaynak değiştiyse), şablonları doldurur, iki LaunchAgent'ı kurup yükler. |
 | `uninstall.sh` | İki LaunchAgent'ı da kaldırır, Lofree'deki eşlemeyi temizler. |
 | `tools/keycap.swift` | Teşhis aracı: tuşların gönderdiği HID kodlarını gösterir. |
@@ -34,11 +34,11 @@ Lofree Flow 2 for Mac (84 tuş) klavyesini, kapağı kapalı MacBook + Apple Stu
 ```
 
 ```bash
-launchctl print gui/$(id -u)/com.elcano.keymapper | grep -E 'state|runs|last exit code|run interval'
+launchctl print gui/$(id -u)/app.elcano.keymapper | grep -E 'state|runs|last exit code|run interval'
 ```
 
 ```bash
-launchctl print gui/$(id -u)/com.elcano.keymapper.cmd-section | grep -E 'state|pid|runs|last exit code'
+launchctl print gui/$(id -u)/app.elcano.keymapper.lofree-agent | grep -E 'state|pid|runs|last exit code'
 ```
 
 ```bash
@@ -53,7 +53,7 @@ LaunchAgent'lar bu klasördeki dosyaları mutlak yoluyla çalıştırır. Klasö
 
 ### Erişilebilirlik izni
 
-`cmd-section-agent` tuş olaylarını değiştirdiği için Erişilebilirlik izni ister. İlk çalıştığında macOS bir izin penceresi açar. Pencere çıkmazsa izni elle ver: Sistem Ayarları → Gizlilik ve Güvenlik → Erişilebilirlik → `cmd-section-agent`'ı aç. Listede yoksa `+` ile `build/cmd-section-agent` dosyasını ekle.
+`lofree-agent` tuş olaylarını değiştirdiği için Erişilebilirlik izni ister. İlk çalıştığında macOS bir izin penceresi açar. Pencere çıkmazsa izni elle ver: Sistem Ayarları → Gizlilik ve Güvenlik → Erişilebilirlik → `lofree-agent`'ı aç. Listede yoksa `+` ile `build/lofree-agent` dosyasını ekle.
 
 Ajan izni bekler, izin verilince kendiliğinden başlar. Log'da `running` satırını görürsün.
 
@@ -94,7 +94,7 @@ Aynı fiziksel tuş (1'in solu) iki klavyede farklı keycode gönderiyor:
 "Move focus to next window" kısayolu macOS'ta tek bir tuşa bağlanabiliyor. Önceden keycode 10'a bağlıydı, bu yüzden Lofree'de ⌘` çalışmıyordu. Şimdiki düzen:
 
 - **Kısayol:** ⌘ + keycode 50, karaktersiz (`bin/set-window-shortcut.sh`). Sistem Ayarları kısayolu kaydederken karakteri de saklar (`` ` ``). Karakter saklıysa macOS eşleştirmeyi karakterle yapar ve Turkish-QWERTY-PC düzeninde `` ` `` yazan bir tuş olmadığı için kısayol orada hiç çalışmaz. Karaktersiz kısayol her düzende tuşa göre eşleşir. Kısayolu Sistem Ayarları'ndan değiştirirsen script'i yeniden çalıştır.
-- **Apple klavyesi:** ⌘§'yi `cmd-section-agent` ⌘`'e çevirir. Olayın keycode'unu yerinde değiştirmek yetmiyor: uygulamalar `` ` `` görüyor ama macOS sistem kısayollarını orijinal tuşa göre eşleştiriyor. Bu yüzden ajan orijinal basışı atıp yerine yeni bir ⌘` olayı gönderiyor.
+- **Apple klavyesi:** ⌘§'yi `lofree-agent` ⌘`'e çevirir. Olayın keycode'unu yerinde değiştirmek yetmiyor: uygulamalar `` ` `` görüyor ama macOS sistem kısayollarını orijinal tuşa göre eşleştiriyor. Bu yüzden ajan orijinal basışı atıp yerine yeni bir ⌘` olayı gönderiyor.
 - **Lofree:** Hiç keycode 10 göndermediği için ajandan etkilenmez; ⌘` doğrudan kısayolu tetikler.
 
 Yan etki: Apple klavyesinde ⌘§ (ABC) / ⌘" (Turkish-QWERTY-PC) kısayolları uygulamalara ⌘` olarak gider.
