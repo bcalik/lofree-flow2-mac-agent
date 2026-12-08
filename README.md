@@ -21,6 +21,8 @@ Lofree Flow 2 for Mac (84 tuş) klavyesini, kapağı kapalı MacBook + Apple Stu
 | `tools/keycap.swift` | Teşhis aracı: tuşların gönderdiği HID kodlarını gösterir. |
 | `tools/via-dump.swift` | Teşhis aracı: Lofree'nin bütün katmanlarındaki tuş atamalarını VIA üzerinden sadece okuyarak listeler. |
 | `via/Flow2_84_OE927_Mac-Keymap_VIA.json` | Lofree'nin sitesinden indirilen VIA tanım dosyası (usevia.app'e yüklemek için). |
+| `via/flow2_lofree_default.layout.json` | VIA'da hiçbir şey değiştirilmeden önce alınan tuş haritası yedeği (VIA → Load Saved Layout ile geri yüklenir). |
+| `via/keymap-2026-12-08-factory.txt` | Aynı haritanın `tools/via-dump.swift` ile alınmış okunabilir listesi. |
 | `build/` | Derlenmiş ajan (`install.sh` oluşturur). |
 
 ## Kurulum, kaldırma, durum
@@ -104,13 +106,15 @@ Kısayolu değiştirirken Klavye Kısayolları'ndaki "Restore Defaults" butonunu
 
 Varsayılan ⌃↑ iki klavyede de çalışıyor: Lofree F3'te ⌃↑ gönderiyor, Apple klavyelerinin F3'ü kendi Mission Control kodunu kullanıyor.
 
-### Lofree F satırı modu: fn + Tab
+### Lofree F satırı modu: fn + Home
 
-**F tuşları birden fn ile çalışmaya başlarsa (parlaklık, ses vb. için fn gerekirse) fn + Tab'a bir kez bas.** Bu kısayol kılavuzda yok; klavyenin tuş haritasından bulundu. VIA dosyasında adı "TRIGGER".
+**F tuşları birden fn ile çalışmaya başlarsa (parlaklık, ses vb. için fn gerekirse) fn + Home'a bir kez bas.** Bu kısayol kılavuzda yok; klavyenin tuş haritasından bulundu. VIA'daki adı "TRIGGER" (`CUSTOM(0)`).
 
-Kayıtlı tuş haritası "medya önce": düz basışta F satırı medya, fn ile F1–F12. fn + Tab bu satırı firmware içinde ters çeviriyor; kayıtlı harita değişmiyor. Klavyeyi kapatıp açmak durumu sıfırlamıyor.
+Fabrika ayarında bu kısayol **fn + Tab**. Kazara basıldığı için VIA ile fn + Home'a taşındı; fn + Tab artık normal Tab. Fabrika sıfırlamasından sonra yine fn + Tab olur.
 
-Okuma tarihi 8 Aralık 2026 (`swift tools/via-dump.swift`, VIA protocol 12, 6 katman):
+Kayıtlı tuş haritası "medya önce": düz basışta F satırı medya, fn ile F1–F12. TRIGGER bu satırı firmware içinde ters çeviriyor; kayıtlı harita değişmiyor. Klavyeyi kapatıp açmak durumu sıfırlamıyor.
+
+Fabrika haritası, okuma tarihi 8 Aralık 2026 (`swift tools/via-dump.swift`, VIA protocol 12, 6 katman):
 
 | Kısayol | İşlev |
 |---|---|
@@ -121,7 +125,7 @@ Okuma tarihi 8 Aralık 2026 (`swift tools/via-dump.swift`, VIA protocol 12, 6 ka
 | F7–F12 | Önceki, Oynat, Sonraki, Sessiz, Ses −, Ses + |
 | pts / fn + pts | Ekran görüntüsü |
 | fn + del | Kilit |
-| fn + Tab | F satırı modunu değiştirir (TRIGGER) |
+| fn + Tab | F satırı modunu değiştirir (TRIGGER). Şu an fn + Home'da. |
 | fn + 1 / 2 / 3 | Bluetooth cihaz seçimi |
 | fn + 4 | 2.4G modu |
 | fn + Space | Dokunmatik şeridi aç/kapat (3 sn) |
@@ -139,6 +143,16 @@ VIA bir web uygulaması; Chrome'da çalışır (Safari'de çalışmaz) ve klavye
 2. Settings sekmesinde "Show Design tab"ı aç.
 3. Design sekmesinde "Load Draft Definition" ile `via/Flow2_84_OE927_Mac-Keymap_VIA.json` dosyasını yükle.
 4. Configure sekmesine geç ve Chrome sorunca klavyeye izin ver.
+
+### Yedek ve geri yükleme
+
+VIA'da yapılan her değişiklik anında klavyeye yazılır. Bozulursa:
+
+1. **VIA yedeği:** VIA → sol kenardaki disket simgesi → **Load Saved Layout** → `via/flow2_lofree_default.layout.json`. Bütün katmanlar değişiklik öncesine döner. Yeni değişikliklerden önce **Save Current Layout** ile yeni bir yedek alıp `via/`'ya koy.
+2. **Başvuru listesi:** `via/keymap-2026-12-08-factory.txt` hangi tuşun neye atandığını gösterir; elle düzeltirken kullanılır.
+3. **Fabrika sıfırlaması:** fn + Sol Shift + Backspace, 3 saniye. Bluetooth eşleşmelerini de siler ve F satırı modunu başa döndürür.
+
+Mac'teki ayarlar (parlaklık eşlemesi, `lofree-agent`, ⌘` kısayolu) bunlardan etkilenmez.
 
 ### Diğer notlar
 
