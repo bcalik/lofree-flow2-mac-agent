@@ -2,20 +2,21 @@
 
 Lofree Flow 2 for Mac (84 tuş) klavyesini, kapağı kapalı MacBook + Apple Studio Display XDR kurulumunda bir Apple klavyesi gibi çalıştırmak için notlar ve ayarlar.
 
-İki iş yapar, ikisi de ayrı bir LaunchAgent olarak çalışır; klavye değiştirirken hiçbir ayara dokunmak gerekmez:
+İki LaunchAgent ile çalışır; klavye değiştirirken hiçbir ayara dokunmak gerekmez:
 
 1. **Parlaklık:** Lofree'nin F1/F2 tuşları Studio Display'in parlaklığını değiştirir. Bunun için gereken `hidutil` tuş eşlemesi otomatik uygulanır.
-2. **Pencere değiştirme:** Apple klavyesinde ⌘ + `§` (1'in solundaki tuş), Lofree'deki ⌘ + `` ` `` gibi aynı uygulamanın pencereleri arasında geçiş yapar. ABC ve Türkçe düzende çalışır.
+2. **Pencere değiştirme** (`lofree-agent`): Apple klavyesinde ⌘ + `§` (1'in solundaki tuş), Lofree'deki ⌘ + `` ` `` gibi aynı uygulamanın pencereleri arasında geçiş yapar. ABC ve Türkçe düzende çalışır.
+3. **İnce ses ayarı** (`lofree-agent`): Ses tuşları ve Lofree'nin ses slider'ı sesi çeyrek adımla (1/64) değiştirir.
 
 ## Dosyalar
 
 | Dosya | Görevi |
 |---|---|
 | `bin/apply-mapping.sh` | Lofree bağlıysa ve eşleme yoksa parlaklık eşlemesini uygular. Birden fazla kez çalışması sorun değil. |
-| `agent/lofree-agent.swift` | ⌘ + keycode 10'u (`§`) ⌘ + keycode 50'ye (`` ` ``) çeviren arka plan ajanı. |
+| `agent/lofree-agent.swift` | Arka plan ajanı: ⌘ + keycode 10'u (`§`) ⌘ + keycode 50'ye (`` ` ``) çevirir; ses tuşlarını çeyrek adıma çevirir. |
 | `bin/set-window-shortcut.sh` | "Move focus to next window" kısayolunu klavye düzeninden bağımsız ⌘ + keycode 50 yapar. Sistem Ayarları'ndan bu kısayolu değiştirirsen yeniden çalıştır. |
 | `launchd/app.elcano.keymapper.plist` | Parlaklık LaunchAgent şablonu: oturum açılışında ve 10 saniyede bir çalışır. |
-| `launchd/app.elcano.keymapper.lofree-agent.plist` | Pencere değiştirme ajanının LaunchAgent şablonu: sürekli çalışır. |
+| `launchd/app.elcano.keymapper.lofree-agent.plist` | `lofree-agent`'ın LaunchAgent şablonu: sürekli çalışır. |
 | `install.sh` | Ajanı derler (kaynak değiştiyse), şablonları doldurur, iki LaunchAgent'ı kurup yükler. |
 | `uninstall.sh` | İki LaunchAgent'ı da kaldırır, Lofree'deki eşlemeyi temizler. |
 | `tools/keycap.swift` | Teşhis aracı: tuşların gönderdiği HID kodlarını gösterir. |
@@ -23,6 +24,7 @@ Lofree Flow 2 for Mac (84 tuş) klavyesini, kapağı kapalı MacBook + Apple Stu
 | `via/Flow2_84_OE927_Mac-Keymap_VIA.json` | Lofree'nin sitesinden indirilen VIA tanım dosyası (usevia.app'e yüklemek için). |
 | `via/flow2_lofree_default.layout.json` | VIA'da hiçbir şey değiştirilmeden önce alınan tuş haritası yedeği (VIA → Load Saved Layout ile geri yüklenir). |
 | `via/keymap-2026-12-08-factory.txt` | Aynı haritanın `tools/via-dump.swift` ile alınmış okunabilir listesi. |
+| `via/flow2_lofree_custom.layout.json` | Şu an klavyede olan, özelleştirilmiş tuş haritasının VIA yedeği. |
 | `build/` | Derlenmiş ajan (`install.sh` oluşturur). |
 
 ## Kurulum, kaldırma, durum
@@ -106,11 +108,26 @@ Kısayolu değiştirirken Klavye Kısayolları'ndaki "Restore Defaults" butonunu
 
 Varsayılan ⌃↑ iki klavyede de çalışıyor: Lofree F3'te ⌃↑ gönderiyor, Apple klavyelerinin F3'ü kendi Mission Control kodunu kullanıyor.
 
+### Ses slider'ı ve ince ses ayarı
+
+Lofree'nin sağ kenarındaki dokunmatik ses slider'ı, F11/F12 ile aynı Consumer "Volume Up/Down" kodunu gönderiyor. Ama küçük bir kaydırmada art arda 3–4 basış gönderiyor (~0,3–0,6 sn). macOS her basışta sesi 1/16 değiştirdiği için en küçük kaydırma sesi %20–25 oynatıyordu. Slider'ın hassasiyeti firmware'de; VIA ile değiştirilemiyor.
+
+`lofree-agent` bütün ses artırma/azaltma olaylarına (her klavye ve slider) ⌥⇧ ekliyor. macOS bu durumda sesi çeyrek adımla (1/64) değiştiriyor ve ses göstergesinde de öyle görünüyor. Sessiz tuşuna dokunulmuyor. Slider'ı tamamen kapatmak için: fn + Space, 3 saniye.
+
 ### Lofree F satırı modu: fn + Home
 
 **F tuşları birden fn ile çalışmaya başlarsa (parlaklık, ses vb. için fn gerekirse) fn + Home'a bir kez bas.** Bu kısayol kılavuzda yok; klavyenin tuş haritasından bulundu. VIA'daki adı "TRIGGER" (`CUSTOM(0)`).
 
 Fabrika ayarında bu kısayol **fn + Tab**. Kazara basıldığı için VIA ile fn + Home'a taşındı; fn + Tab artık normal Tab. Fabrika sıfırlamasından sonra yine fn + Tab olur.
+
+VIA ile yapılan değişiklikler (fabrika haritasına göre, `via/flow2_lofree_custom.layout.json`):
+
+| Tuş | Fabrika | Şimdi |
+|---|---|---|
+| pts (Del'in solu) | `CUSTOM(13)` | `CUSTOM(14)`: fabrikadaki fn + pts işlevi |
+| fn + pts | `CUSTOM(14)` | `CUSTOM(13)`: fabrikadaki pts işlevi |
+| fn + Home | ▽ (Home) | `CUSTOM(0)`: TRIGGER, F satırı modu |
+| fn + Tab | `CUSTOM(0)`: TRIGGER | ▽ (Tab) |
 
 Kayıtlı tuş haritası "medya önce": düz basışta F satırı medya, fn ile F1–F12. TRIGGER bu satırı firmware içinde ters çeviriyor; kayıtlı harita değişmiyor. Klavyeyi kapatıp açmak durumu sıfırlamıyor.
 
@@ -148,7 +165,7 @@ VIA bir web uygulaması; Chrome'da çalışır (Safari'de çalışmaz) ve klavye
 
 VIA'da yapılan her değişiklik anında klavyeye yazılır. Bozulursa:
 
-1. **VIA yedeği:** VIA → sol kenardaki disket simgesi → **Load Saved Layout** → `via/flow2_lofree_default.layout.json`. Bütün katmanlar değişiklik öncesine döner. Yeni değişikliklerden önce **Save Current Layout** ile yeni bir yedek alıp `via/`'ya koy.
+1. **VIA yedeği:** VIA → sol kenardaki disket simgesi → **Load Saved Layout**. `via/flow2_lofree_custom.layout.json` şu anki özelleştirilmiş hale, `via/flow2_lofree_default.layout.json` fabrika haritasına döndürür. Yeni değişikliklerden önce **Save Current Layout** ile yeni bir yedek alıp `via/`'ya koy.
 2. **Başvuru listesi:** `via/keymap-2026-12-08-factory.txt` hangi tuşun neye atandığını gösterir; elle düzeltirken kullanılır.
 3. **Fabrika sıfırlaması:** fn + Sol Shift + Backspace, 3 saniye. Bluetooth eşleşmelerini de siler ve F satırı modunu başa döndürür.
 
