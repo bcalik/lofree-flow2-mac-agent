@@ -1,0 +1,131 @@
+# keymapper
+
+Lofree Flow 2 for Mac (84 tuş) klavyesini, kapağı kapalı MacBook + Apple Studio Display XDR kurulumunda bir Apple klavyesi gibi çalıştırmak için notlar ve ayarlar.
+
+İki iş yapar, ikisi de ayrı bir LaunchAgent olarak çalışır; klavye değiştirirken hiçbir ayara dokunmak gerekmez:
+
+1. **Parlaklık:** Lofree'nin F1/F2 tuşları Studio Display'in parlaklığını değiştirir. Bunun için gereken `hidutil` tuş eşlemesi otomatik uygulanır.
+2. **Pencere değiştirme:** Apple klavyesinde ⌘ + `§` (1'in solundaki tuş), Lofree'deki ⌘ + `` ` `` gibi aynı uygulamanın pencereleri arasında geçiş yapar. ABC ve Türkçe düzende çalışır.
+
+## Dosyalar
+
+| Dosya | Görevi |
+|---|---|
+| `bin/apply-mapping.sh` | Lofree bağlıysa ve eşleme yoksa parlaklık eşlemesini uygular. Birden fazla kez çalışması sorun değil. |
+| `agent/cmd-section-agent.swift` | ⌘ + keycode 10'u (`§`) ⌘ + keycode 50'ye (`` ` ``) çeviren arka plan ajanı. |
+| `bin/set-window-shortcut.sh` | "Move focus to next window" kısayolunu klavye düzeninden bağımsız ⌘ + keycode 50 yapar. Sistem Ayarları'ndan bu kısayolu değiştirirsen yeniden çalıştır. |
+| `launchd/com.elcano.keymapper.plist` | Parlaklık LaunchAgent şablonu: oturum açılışında ve 10 saniyede bir çalışır. |
+| `launchd/com.elcano.keymapper.cmd-section.plist` | Pencere değiştirme ajanının LaunchAgent şablonu: sürekli çalışır. |
+| `install.sh` | Ajanı derler (kaynak değiştiyse), şablonları doldurur, iki LaunchAgent'ı kurup yükler. |
+| `uninstall.sh` | İki LaunchAgent'ı da kaldırır, Lofree'deki eşlemeyi temizler. |
+| `tools/keycap.swift` | Teşhis aracı: tuşların gönderdiği HID kodlarını gösterir. |
+| `build/` | Derlenmiş ajan (`install.sh` oluşturur). |
+
+## Kurulum, kaldırma, durum
+
+```bash
+./install.sh
+```
+
+```bash
+./uninstall.sh
+```
+
+```bash
+launchctl print gui/$(id -u)/com.elcano.keymapper | grep -E 'state|runs|last exit code|run interval'
+```
+
+```bash
+launchctl print gui/$(id -u)/com.elcano.keymapper.cmd-section | grep -E 'state|pid|runs|last exit code'
+```
+
+```bash
+hidutil property --matching '{"VendorID":14477,"ProductID":40}' --get UserKeyMapping
+```
+
+```bash
+tail ~/Library/Logs/keymapper.log
+```
+
+LaunchAgent'lar bu klasördeki dosyaları mutlak yoluyla çalıştırır. Klasörü taşırsan `./install.sh`'ı yeniden çalıştır.
+
+### Erişilebilirlik izni
+
+`cmd-section-agent` tuş olaylarını değiştirdiği için Erişilebilirlik izni ister. İlk çalıştığında macOS bir izin penceresi açar. Pencere çıkmazsa izni elle ver: Sistem Ayarları → Gizlilik ve Güvenlik → Erişilebilirlik → `cmd-section-agent`'ı aç. Listede yoksa `+` ile `build/cmd-section-agent` dosyasını ekle.
+
+Ajan izni bekler, izin verilince kendiliğinden başlar. Log'da `running` satırını görürsün.
+
+Ajan yeniden derlenirse (kaynak dosya değişince `install.sh` derler) macOS onu yeni bir uygulama sayar ve izni yeniden vermek gerekir. Eski giriş listede kalabilir; onu kaldırıp yenisini aç.
+
+## Bulgular (8 Aralık 2026)
+
+### F1/F2: parlaklık
+
+| Klavye | F1/F2'nin gönderdiği | macOS'un yönlendirdiği yer |
+|---|---|---|
+| MacBook'un kendi klavyesi | Apple TopCase kodu (`0x00FF/0x05`, `0x00FF/0x04`) | Dahili ekran |
+| Magic Keyboard | Apple vendor kodu (`0xFF01/0x21`, `0xFF01/0x20`) | Harici Apple ekran |
+| Lofree | Standart Consumer kodu (`0x0C/0x70`, `0x0C/0x6F`) | Dahili ekran (kapak kapalıyken etkisiz) |
+
+Çözüm: Lofree'nin Consumer kodları, sadece Lofree için Magic Keyboard'un Apple kodlarına eşleniyor:
+
+| Kaynak | Hedef |
+|---|---|
+| `0x0C/0x6F` Brightness Up (F2) | `0xFF01/0x20` |
+| `0x0C/0x70` Brightness Down (F1) | `0xFF01/0x21` |
+
+Not: Eşleme varken Control Center loglarında parlaklık kaydı görünmüyor. Çalışıp çalışmadığını ekranın kendisine bakarak anla.
+
+### F3: Mission Control
+
+Lofree, fn'siz F3'te **⌃↑** gönderiyor; bu Mission Control'ün varsayılan kısayolu. Mission Control kısayolu F3'e bağlıyken fn'siz F3 hiçbir şey açmıyordu. Kısayol, Sistem Ayarları → Klavye → Klavye Kısayolları → Mission Control altında elle ⌃↑'e geri alındı. fn+F3 düz F3 gönderir. Apple klavyelerinde F3 de çalışıyor (aşağıya bak).
+
+### ⌘`: aynı uygulamanın pencereleri arasında geçiş
+
+Aynı fiziksel tuş (1'in solu) iki klavyede farklı keycode gönderiyor:
+
+| Klavye | 1'in solundaki tuş | Sol Shift'in yanındaki tuş |
+|---|---|---|
+| Lofree (ANSI, ABD) | keycode 50 (`` ` ``) | (bu tuş yok) |
+| Apple klavyeleri (ISO, Türkçe Q) | keycode 10 (ABC'de `§`, Turkish-QWERTY-PC'de `"`) | keycode 50 |
+
+"Move focus to next window" kısayolu macOS'ta tek bir tuşa bağlanabiliyor. Önceden keycode 10'a bağlıydı, bu yüzden Lofree'de ⌘` çalışmıyordu. Şimdiki düzen:
+
+- **Kısayol:** ⌘ + keycode 50, karaktersiz (`bin/set-window-shortcut.sh`). Sistem Ayarları kısayolu kaydederken karakteri de saklar (`` ` ``). Karakter saklıysa macOS eşleştirmeyi karakterle yapar ve Turkish-QWERTY-PC düzeninde `` ` `` yazan bir tuş olmadığı için kısayol orada hiç çalışmaz. Karaktersiz kısayol her düzende tuşa göre eşleşir. Kısayolu Sistem Ayarları'ndan değiştirirsen script'i yeniden çalıştır.
+- **Apple klavyesi:** ⌘§'yi `cmd-section-agent` ⌘`'e çevirir. Olayın keycode'unu yerinde değiştirmek yetmiyor: uygulamalar `` ` `` görüyor ama macOS sistem kısayollarını orijinal tuşa göre eşleştiriyor. Bu yüzden ajan orijinal basışı atıp yerine yeni bir ⌘` olayı gönderiyor.
+- **Lofree:** Hiç keycode 10 göndermediği için ajandan etkilenmez; ⌘` doğrudan kısayolu tetikler.
+
+Yan etki: Apple klavyesinde ⌘§ (ABC) / ⌘" (Turkish-QWERTY-PC) kısayolları uygulamalara ⌘` olarak gider.
+Kısayolu değiştirirken Klavye Kısayolları'ndaki "Restore Defaults" butonunu kullanma: bütün kısayolları sıfırlar.
+
+### Mission Control
+
+Varsayılan ⌃↑ iki klavyede de çalışıyor: Lofree F3'te ⌃↑ gönderiyor, Apple klavyelerinin F3'ü kendi Mission Control kodunu kullanıyor.
+
+### Diğer notlar
+
+- macOS Lofree'yi genel HID sürücüsüyle tanıyor. Apple klavyelerindeki F tuşu çeviri tablosu (`FnFunctionUsageMap`) onda yok. F satırının fn'siz ne göndereceğine klavyenin firmware'i karar veriyor.
+- Lofree, QMK/VIA klavyelerinin kullandığı raw HID arayüzünü (`0xFF60/0x61`) sunuyor. Tuşlar muhtemelen VIA ile firmware düzeyinde yeniden atanabilir. Ama VIA Apple'a özel kodları gönderemez, bu yüzden parlaklık için bu eşleme yine gerekli.
+- macOS Lofree'yi ANSI (40) klavye tipiyle kaydetmiş.
+- Sistemde etkin başka bir tuş eşleme aracı yok. `~/.config/karabiner` klasörü 2020'den kalma ve Karabiner kurulu değil.
+
+## Teşhis aracı
+
+`tools/keycap.swift`, Lofree'nin gönderdiği ham HID kodlarını ve macOS'un bunlardan ürettiği olayları gösterir. Sadece dinler; harf ve rakam tuşlarını kaydetmez. Esc'ye basınca ya da 3 dakika sonra kapanır. Çalıştığı terminal uygulamasının Giriş İzleme (Input Monitoring) izni olmalı.
+
+```bash
+swift tools/keycap.swift
+```
+
+Ham HID kodları eşlemeden önce okunur. Bu yüzden eşleme varken de F1/F2 Consumer kodu olarak görünür.
+
+## Sınırlamalar
+
+- Bluetooth ya da 2.4 GHz bağlantıda Lofree farklı VendorID/ProductID ile görünebilir. O zaman `bin/apply-mapping.sh` içindeki `MATCH` değerini güncelle. Kimliği görmek için:
+
+  ```bash
+  hidutil list | grep -i lofree
+  ```
+
+- Eşleme, Lofree'deki diğer `UserKeyMapping` girdilerinin üzerine yazar.
+- Klavye takıldıktan sonra eşleme en geç ~10 saniye içinde uygulanır.
