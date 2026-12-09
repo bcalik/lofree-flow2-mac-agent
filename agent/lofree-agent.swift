@@ -15,11 +15,21 @@
 //    slider) gets ⌥⇧ added, which makes macOS change the volume in quarter steps (1/64 instead
 //    of 1/16) and show them in the volume HUD. Mute is not changed.
 //
+// 3. "`" on the Lofree in the Turkish-QWERTY-PC layout. That layout types "<" on keycode 50 (the
+//    Lofree's key left of "1") and has no plain key for "`". On ANSI keyboards only, while that
+//    layout is selected, a press of this key with no ⌘ ⌃ ⌥ ⇧ held types "`" instead.
+//    - The decision is made once at keyDown and kept for its auto-repeats and keyUp, so a press
+//      that starts as ⌘` (window switching) is never retyped, even if ⌘ is released first.
+//    - The selected layout is cached and refreshed on input source change notifications, so the
+//      tap callback never calls into the Text Input Sources service.
+//    - ⇧ still types ">". The Apple keyboards (ISO) keep "<" on their key next to left Shift.
+//
 // Needs Accessibility permission (System Settings → Privacy & Security → Accessibility).
 // Rebuilding the binary changes its signature, and the permission must then be granted again.
 
 import AppKit
 import ApplicationServices
+import Carbon
 import CoreGraphics
 import Foundation
 
@@ -72,6 +82,52 @@ func isVolumeKey(_ event: CGEvent) -> Bool {
     return volumeKeys.contains((nsEvent.data1 & 0xFFFF0000) >> 16)
 }
 
+// Rule 3: "`" on the Lofree in Turkish-QWERTY-PC.
+let turkishPCLayoutID = "com.apple.keylayout.Turkish-QWERTY-PC"
+let typingModifiers: CGEventFlags = [.maskCommand, .maskControl, .maskAlternate, .maskShift]
+var graveCharacter: UniChar = 0x60
+var turkishPCSelected = false
+// Set at the keyDown of a press that types "`", cleared at its keyUp.
+var graveKeyIsRetyped = false
+var ansiByKeyboardType: [Int64: Bool] = [:]
+
+// Temporary: logs every press of the Lofree's key left of "1" (keyDown/keyUp, modifiers, decision)
+// to find the cause if the earlier window-switching glitch comes back. Logs nothing else.
+let traceGraveKey = true
+let traceFormatter: DateFormatter = {
+    let f = DateFormatter()
+    f.dateFormat = "HH:mm:ss.SSS"
+    return f
+}()
+
+func trace(_ phase: String, _ event: CGEvent, retyped: Bool) {
+    guard traceGraveKey else { return }
+    let names: [(CGEventFlags, String)] = [(.maskControl, "⌃"), (.maskAlternate, "⌥"), (.maskShift, "⇧"), (.maskCommand, "⌘")]
+    let modifiers = names.filter { event.flags.contains($0.0) }.map { $0.1 }.joined()
+    let repeatMark = event.getIntegerValueField(.keyboardEventAutorepeat) != 0 ? " repeat" : ""
+    print("\(traceFormatter.string(from: Date())) trace: kc50 \(phase)\(repeatMark) [\(modifiers)] "
+        + "layout=\(turkishPCSelected ? "TR" : "other") → \(retyped ? "`" : "untouched")")
+}
+
+func refreshSelectedLayout() {
+    guard let source = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
+          let idPointer = TISGetInputSourceProperty(source, kTISPropertyInputSourceID) else {
+        return
+    }
+    let id = Unmanaged<CFString>.fromOpaque(idPointer).takeUnretainedValue() as String
+    let changed = (id == turkishPCLayoutID) != turkishPCSelected
+    turkishPCSelected = id == turkishPCLayoutID
+    if changed || traceGraveKey { log("keyboard layout: \(id)") }
+}
+
+func isANSI(_ event: CGEvent) -> Bool {
+    let keyboardType = event.getIntegerValueField(.keyboardEventKeyboardType)
+    if let known = ansiByKeyboardType[keyboardType] { return known }
+    let ansi = KBGetLayoutType(Int16(truncatingIfNeeded: keyboardType)) == PhysicalKeyboardLayoutType(kKeyboardANSI)
+    ansiByKeyboardType[keyboardType] = ansi
+    return ansi
+}
+
 let callback: CGEventTapCallBack = { proxy, type, event, _ in
     if type.rawValue == systemDefinedEventType {
         if isVolumeKey(event) { event.flags.formUnion(fineStepModifiers) }
@@ -81,18 +137,32 @@ let callback: CGEventTapCallBack = { proxy, type, event, _ in
     case .tapDisabledByTimeout, .tapDisabledByUserInput:
         if let tap = tap { CGEvent.tapEnable(tap: tap, enable: true) }
     case .keyDown:
-        let isSection = event.getIntegerValueField(.keyboardEventKeycode) == sectionKeyCode
+        let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
         let isRepeat = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
-        if isSection && (event.flags.contains(.maskCommand) || (heldKeyIsRewritten && isRepeat)) {
+        if keyCode == sectionKeyCode && (event.flags.contains(.maskCommand) || (heldKeyIsRewritten && isRepeat)) {
             heldKeyIsRewritten = true
             postGraveReplacement(of: event, keyDown: true, proxy: proxy)
             return nil
         }
+        if keyCode == graveKeyCode && isANSI(event) {
+            let unmodified = event.flags.intersection(typingModifiers).isEmpty
+            if !isRepeat { graveKeyIsRetyped = turkishPCSelected && unmodified }
+            let retype = graveKeyIsRetyped && unmodified
+            if retype { event.keyboardSetUnicodeString(stringLength: 1, unicodeString: &graveCharacter) }
+            trace("down", event, retyped: retype)
+        }
     case .keyUp:
-        if heldKeyIsRewritten && event.getIntegerValueField(.keyboardEventKeycode) == sectionKeyCode {
+        let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
+        if heldKeyIsRewritten && keyCode == sectionKeyCode {
             heldKeyIsRewritten = false
             postGraveReplacement(of: event, keyDown: false, proxy: proxy)
             return nil
+        }
+        if keyCode == graveKeyCode && isANSI(event) {
+            let retype = graveKeyIsRetyped
+            graveKeyIsRetyped = false
+            if retype { event.keyboardSetUnicodeString(stringLength: 1, unicodeString: &graveCharacter) }
+            trace("up", event, retyped: retype)
         }
     default:
         break
@@ -131,5 +201,12 @@ let (eventTap, location) = created!
 tap = eventTap
 CFRunLoopAddSource(CFRunLoopGetCurrent(), CFMachPortCreateRunLoopSource(kCFAllocatorDefault, eventTap, 0), .commonModes)
 CGEvent.tapEnable(tap: eventTap, enable: true)
-log("running (\(location)): ⌘§ → ⌘`, volume keys in quarter steps")
+
+// Async, so the Text Input Sources service has handled the change before it is read.
+refreshSelectedLayout()
+CFNotificationCenterAddObserver(CFNotificationCenterGetDistributedCenter(), nil, { _, _, _, _, _ in
+    DispatchQueue.main.async { refreshSelectedLayout() }
+}, kTISNotifySelectedKeyboardInputSourceChanged, nil, .deliverImmediately)
+
+log("running (\(location)): ⌘§ → ⌘`, volume keys in quarter steps, \"`\" on the Lofree in Turkish-QWERTY-PC")
 CFRunLoopRun()

@@ -7,13 +7,14 @@ Lofree Flow 2 for Mac (84 tuş) klavyesini, kapağı kapalı MacBook + Apple Stu
 1. **Parlaklık:** Lofree'nin F1/F2 tuşları Studio Display'in parlaklığını değiştirir. Bunun için gereken `hidutil` tuş eşlemesi otomatik uygulanır.
 2. **Pencere değiştirme** (`lofree-agent`): Apple klavyesinde ⌘ + `§` (1'in solundaki tuş), Lofree'deki ⌘ + `` ` `` gibi aynı uygulamanın pencereleri arasında geçiş yapar. ABC ve Türkçe düzende çalışır.
 3. **İnce ses ayarı** (`lofree-agent`): Ses tuşları ve Lofree'nin ses slider'ı sesi çeyrek adımla (1/64) değiştirir.
+4. **Türkçe düzende `` ` ``** (`lofree-agent`): Turkish-QWERTY-PC düzenindeyken Lofree'de 1'in solundaki tuş `<` yerine `` ` `` yazar.
 
 ## Dosyalar
 
 | Dosya | Görevi |
 |---|---|
 | `bin/apply-mapping.sh` | Lofree bağlıysa ve eşleme yoksa parlaklık eşlemesini uygular. Birden fazla kez çalışması sorun değil. |
-| `agent/lofree-agent.swift` | Arka plan ajanı: ⌘ + keycode 10'u (`§`) ⌘ + keycode 50'ye (`` ` ``) çevirir; ses tuşlarını çeyrek adıma çevirir. |
+| `agent/lofree-agent.swift` | Arka plan ajanı: ⌘ + keycode 10'u (`§`) ⌘ + keycode 50'ye (`` ` ``) çevirir; ses tuşlarını çeyrek adıma çevirir; Türkçe düzende Lofree'nin 1'in solundaki tuşuna `` ` `` yazdırır. |
 | `bin/set-window-shortcut.sh` | "Move focus to next window" kısayolunu klavye düzeninden bağımsız ⌘ + keycode 50 yapar. Sistem Ayarları'ndan bu kısayolu değiştirirsen yeniden çalıştır. |
 | `launchd/app.elcano.keymapper.plist` | Parlaklık LaunchAgent şablonu: oturum açılışında ve 10 saniyede bir çalışır. |
 | `launchd/app.elcano.keymapper.lofree-agent.plist` | `lofree-agent`'ın LaunchAgent şablonu: sürekli çalışır. |
@@ -102,6 +103,17 @@ Aynı fiziksel tuş (1'in solu) iki klavyede farklı keycode gönderiyor:
 - **Lofree:** Hiç keycode 10 göndermediği için ajandan etkilenmez; ⌘` doğrudan kısayolu tetikler.
 
 Yan etki: Apple klavyesinde ⌘§ (ABC) / ⌘" (Turkish-QWERTY-PC) kısayolları uygulamalara ⌘` olarak gider.
+
+### Lofree'de Türkçe düzende `` ` ``
+
+Turkish-QWERTY-PC düzeninde `` ` `` yazan düz bir tuş yok (sadece ⌥ + `,` ölü tuşu, ardından boşluk). Lofree'de 1'in solundaki tuş (keycode 50) bu düzende `<` yazar. `lofree-agent`, sadece ANSI klavyelerde (Lofree), düzen Turkish-QWERTY-PC iken ve ⌘ ⌃ ⌥ ⇧ basılı değilken bu tuşun yazdığı karakteri `` ` `` yapar.
+
+- Karar tuşa basıldığı anda verilir; tuş basılı tutulup tekrarlarken ve bırakılırken değişmez. ⌘` ile başlayan bir basış, ⌘ önce bırakılsa bile `` ` `` yazmaz.
+- Seçili düzen önbellekte tutulur ve sadece düzen değişince yeniden okunur. İlk denemede düzen her basışta okunuyordu; ⌘` ile pencere değiştirirken takılma oluyordu ve geri alınmıştı.
+- ⇧ ile basınca yine `>` yazar. `>` ⌥1 ile de yazılır.
+- Lofree'de Türkçe düzende `<` yazılamaz: bu düzende `<` yazan diğer tuşlar ISO ve JIS klavyelere özgü. Gerekirse ABC düzeninde ⇧, kullan.
+- Apple klavyeleri (ISO) etkilenmez; sol Shift'in yanındaki tuş `<` yazmaya devam eder. ABC düzeninde Lofree'nin bu tuşu zaten `` ` `` yazar.
+- Ajan şimdilik bu tuşun her basışını log'a yazıyor (`trace: kc50 …` satırları; basış/bırakış, değiştirici tuşlar, karar). Başka tuş kaydedilmez. Kapatmak için `agent/lofree-agent.swift`'te `traceGraveKey = false` yapıp `./install.sh` çalıştır (izni yeniden vermek gerekir).
 Kısayolu değiştirirken Klavye Kısayolları'ndaki "Restore Defaults" butonunu kullanma: bütün kısayolları sıfırlar.
 
 ### Mission Control
